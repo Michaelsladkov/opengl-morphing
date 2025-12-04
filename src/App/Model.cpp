@@ -172,7 +172,6 @@ void Model::setupBuffers(std::shared_ptr<QOpenGLShaderProgram> shader) {
     mvp_uniform = shader_program->uniformLocation("mvp");
     model_uniform = shader_program->uniformLocation("model");
     normal_matrix_uniform = shader_program->uniformLocation("normalMatrix");
-    light_pos_uniform = shader_program->uniformLocation("lightPos");
     view_pos_uniform = shader_program->uniformLocation("viewPos");
     light_color_uniform = shader_program->uniformLocation("lightColor");
     shader_program->release();
@@ -231,9 +230,8 @@ void Model::render(QMatrix4x4 vp, OpenGLContextPtr context, const QVector3D & ca
     QMatrix3x3 normalMatrix = model.normalMatrix();
     shader_program->setUniformValue(normal_matrix_uniform, normalMatrix);
 
-    shader_program->setUniformValue(light_pos_uniform, QVector3D(5, 5, 5));
     shader_program->setUniformValue(view_pos_uniform,
-                                    camera_pos); // или позицию камеры
+                                    camera_pos);
     shader_program->setUniformValue(light_color_uniform, QVector3D(1, 1, 1));
 
     for (size_t i = 0; i < meshes.size(); ++i) {

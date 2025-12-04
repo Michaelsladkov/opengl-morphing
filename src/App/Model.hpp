@@ -40,12 +40,11 @@ class Model {
     GLint mvp_uniform;
     GLint model_uniform;
     GLint normal_matrix_uniform;
-    GLint light_pos_uniform;
     GLint view_pos_uniform;
     GLint light_color_uniform;
     QVector3D position{0.0f, 0.0f, 0.0f};
-	QVector3D rotation{0.0f, 0.0f, 0.0f};
-	QVector3D scale{1.0f, 1.0f, 1.0f};
+	  QVector3D rotation{0.0f, 0.0f, 0.0f};
+	  QVector3D scale{1.0f, 1.0f, 1.0f};
     QMatrix4x4 transform;
     bool transform_dirty = false;
     

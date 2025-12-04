@@ -2,9 +2,42 @@
 
 #include <cmath>
 
+#include <QIntValidator>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
+#include <QSlider>
 #include <QVBoxLayout>
+
+#include <iostream>
+
+constexpr char CSS_WHITE_LABEL[] = "QLabel { color : white; }";
+
+namespace {
+
+struct SliderBoxResult {
+    QWidget* widget;
+    QSlider* slider;
+};
+
+QLabel* createWhiteLabel(const std::string& label_text) {
+    auto label = new QLabel(label_text.c_str());
+    label->setStyleSheet(CSS_WHITE_LABEL);
+    return label;
+}
+
+SliderBoxResult createSliderBox(int range_left, int range_right, const std::string& label_text) {
+    auto box = new QWidget();
+    auto box_layout = new QHBoxLayout(box);
+    auto slider = new QSlider(Qt::Horizontal);
+	slider->setRange(range_left, range_right);
+	slider->setValue(0);
+    box_layout->addWidget(slider);
+    box_layout->addWidget(createWhiteLabel(label_text));
+    return {box, slider};
+}
+
+};
 
 Window::Window() noexcept {
     const auto formatFPS = [](const auto value) {
@@ -12,10 +45,160 @@ Window::Window() noexcept {
     };
 
     auto fps = new QLabel(formatFPS(0), this);
-    fps->setStyleSheet("QLabel { color : white; }");
-
+    fps->setStyleSheet(CSS_WHITE_LABEL);
     auto layout = new QVBoxLayout();
+
+    auto morph_coef_box = createSliderBox(0, 100, "morphing strength");
+    QObject::connect(morph_coef_box.slider, &QSlider::valueChanged, [this](int new_val) {
+        this->morph_coef = static_cast<float>(new_val) / 100;
+        });
+
+    auto r_box = createSliderBox(0, 100, "morphing sphere radius");
+    QObject::connect(r_box.slider, &QSlider::valueChanged, [this](int new_val) {
+        this->r = static_cast<float>(new_val);
+        });
+
+    auto morphing_settings_box = new QWidget();
+    auto morphing_settings_box_layout = new QVBoxLayout(morphing_settings_box);
+    morphing_settings_box_layout->addWidget(r_box.widget);
+    morphing_settings_box_layout->addWidget(morph_coef_box.widget);
+
+    auto x_offset_box = createSliderBox(-1000, 1000, "morphing center x offset");
+    QObject::connect(x_offset_box.slider, &QSlider::valueChanged, [this](int new_val) {
+        this->morphing_center_offset_x = static_cast<float>(new_val) / 10;
+        });
+
+    auto y_offset_box = createSliderBox(-1000, 1000, "morphing center y offset");
+    QObject::connect(y_offset_box.slider, &QSlider::valueChanged, [this](int new_val) {
+        this->morphing_center_offset_y = static_cast<float>(new_val) / 10;
+        });
+
+    auto z_offset_box = createSliderBox(-1000, 1000, "morphing center z offset");
+    QObject::connect(z_offset_box.slider, &QSlider::valueChanged, [this](int new_val) {
+        this->morphing_center_offset_z = static_cast<float>(new_val) / 10;
+        });
+
+    auto model_offset_box = new QWidget();
+    auto model_offset_box_layout = new QVBoxLayout(model_offset_box);
+    model_offset_box_layout->addWidget(x_offset_box.widget);
+    model_offset_box_layout->addWidget(y_offset_box.widget);
+    model_offset_box_layout->addWidget(z_offset_box.widget);
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // Direct light settings
+
+    auto direct_light_settings_box = new QWidget();
+    auto direct_light_settings_box_layout = new QVBoxLayout(direct_light_settings_box);
+    auto direct_light_color_selector_box = new QWidget();
+    auto direct_light_color_selector_box_layout = new QHBoxLayout(direct_light_color_selector_box);
+
+    auto direct_light_color_selector_r = new QLineEdit(direct_light_color_selector_box);
+    direct_light_color_selector_r->setValidator(new QIntValidator(0, 255));
+    direct_light_color_selector_r->setText("255");
+    QObject::connect(direct_light_color_selector_r, &QLineEdit::editingFinished, [this, direct_light_color_selector_r]() {
+        float r = direct_light_color_selector_r->text().toFloat() / 255;
+        this->direct.color.setX(r);
+    });
+    direct_light_color_selector_box_layout->addWidget(direct_light_color_selector_r);
+
+    auto direct_light_color_selector_g = new QLineEdit(direct_light_color_selector_box);
+    direct_light_color_selector_g->setValidator(new QIntValidator(0, 255));
+    direct_light_color_selector_g->setText("255");
+    QObject::connect(direct_light_color_selector_g, &QLineEdit::editingFinished, [this, direct_light_color_selector_g]() {
+        float g = direct_light_color_selector_g->text().toFloat() / 255;
+        this->direct.color.setY(g);
+    });
+    direct_light_color_selector_box_layout->addWidget(direct_light_color_selector_g);
+
+    auto direct_light_color_selector_b = new QLineEdit(direct_light_color_selector_box);
+    direct_light_color_selector_b->setValidator(new QIntValidator(0, 255));
+    direct_light_color_selector_b->setText("255");
+    QObject::connect(direct_light_color_selector_b, &QLineEdit::editingFinished, [this, direct_light_color_selector_b]() {
+        float b = direct_light_color_selector_b->text().toFloat() / 255;
+        this->direct.color.setZ(b);
+    });
+    direct_light_color_selector_box_layout->addWidget(direct_light_color_selector_b);
+
+    direct_light_color_selector_box_layout->addWidget(createWhiteLabel("direct light color"));
+
+    direct_light_settings_box_layout->addWidget(direct_light_color_selector_box);
+    auto direct_light_intensity_box = createSliderBox(0, 255, "direct light intensity");
+    QObject::connect(direct_light_intensity_box.slider, &QSlider::valueChanged, [this](int new_val) {
+        this->direct.intensity = static_cast<float>(new_val) / 255;
+    });
+    direct_light_settings_box_layout->addWidget(direct_light_intensity_box.widget);
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // Spot light settings
+
+    auto spot_light_settings_box = new QWidget();
+    auto spot_light_settings_box_layout = new QVBoxLayout(spot_light_settings_box);
+    auto spot_light_color_selector_box = new QWidget();
+    auto spot_light_color_selector_box_layout = new QHBoxLayout(spot_light_color_selector_box);
+
+    auto spot_light_color_selector_r = new QLineEdit(spot_light_color_selector_box);
+    spot_light_color_selector_r->setValidator(new QIntValidator(0, 255));
+    spot_light_color_selector_r->setText("255");
+    QObject::connect(spot_light_color_selector_r, &QLineEdit::editingFinished, [this, spot_light_color_selector_r]() {
+        float r = spot_light_color_selector_r->text().toFloat() / 255;
+        this->spot.color.setX(r);
+    });
+    spot_light_color_selector_box_layout->addWidget(spot_light_color_selector_r);
+
+    auto spot_light_color_selector_g = new QLineEdit(spot_light_color_selector_box);
+    spot_light_color_selector_g->setValidator(new QIntValidator(0, 255));
+    spot_light_color_selector_g->setText("255");
+    QObject::connect(spot_light_color_selector_g, &QLineEdit::editingFinished, [this, spot_light_color_selector_g]() {
+        float g = spot_light_color_selector_g->text().toFloat() / 255;
+        this->spot.color.setY(g);
+    });
+    spot_light_color_selector_box_layout->addWidget(spot_light_color_selector_g);
+
+    auto spot_light_color_selector_b = new QLineEdit(spot_light_color_selector_box);
+    spot_light_color_selector_b->setValidator(new QIntValidator(0, 255));
+    spot_light_color_selector_b->setText("255");
+    QObject::connect(spot_light_color_selector_b, &QLineEdit::editingFinished, [this, spot_light_color_selector_b]() {
+        float b = spot_light_color_selector_b->text().toFloat() / 255;
+        this->spot.color.setZ(b);
+    });
+    spot_light_color_selector_box_layout->addWidget(spot_light_color_selector_b);
+
+    spot_light_color_selector_box_layout->addWidget(createWhiteLabel("spot light color"));
+
+    spot_light_settings_box_layout->addWidget(spot_light_color_selector_box);
+
+    auto spot_light_intensity_box = createSliderBox(0, 255, "spot light intensity");
+    QObject::connect(spot_light_intensity_box.slider, &QSlider::valueChanged, [this](int new_val) {
+        this->spot.intensity = static_cast<float>(new_val) / 255;
+    });
+    spot_light_settings_box_layout->addWidget(spot_light_intensity_box.widget);
+    auto spot_light_cutoff_box = createSliderBox(0, 255, "cutoff");
+    QObject::connect(spot_light_cutoff_box.slider, &QSlider::valueChanged, [this](int new_val) {
+        float k = 1;
+        float outer_coef = 0.8;
+        this->spot.cut_off = static_cast<float>(new_val) * k / 255;
+        this->spot.outer_cut_off = this->spot.cut_off * outer_coef;
+    });
+    spot_light_settings_box_layout->addWidget(spot_light_cutoff_box.widget);
+
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    auto light_settings_box = new QWidget();
+    auto light_settings_box_layout = new QVBoxLayout(light_settings_box);
+    light_settings_box_layout->addWidget(direct_light_settings_box);
+    light_settings_box_layout->addWidget(spot_light_settings_box);
+
+
+    auto settings_box = new QWidget();
+    auto settings_box_layout = new QVBoxLayout(settings_box);
+    settings_box->setMaximumWidth(400);
+    settings_box_layout->addWidget(light_settings_box);
+    settings_box_layout->addWidget(model_offset_box);
+    settings_box_layout->addWidget(morphing_settings_box);
+
     layout->addWidget(fps, 1);
+    layout->addWidget(settings_box);
 
     setLayout(layout);
 
@@ -46,15 +229,23 @@ void Window::onInit() {
                                                   ":/Shaders/model.fs");
     model_shader_program->link();
     model =
-        std::make_unique<Model>(":/Models/sponza.glb", model_shader_program);
-    model->setScale(QVector3D(0.01f, 0.01f, 0.01f));
-	model->setPosition(QVector3D(0.0f, 0.0f, 0.0f));
+        std::make_unique<Model>(":/Models/banana.glb", model_shader_program);
+    model->setScale(QVector3D(0.1f, 0.1f, 0.1f));
+	model->setPosition(QVector3D(0.0f, 0.0f, -0.5f));
+
+    camera.moveBackward(0.4);
 
     opengl_context->functions()->glEnable(GL_DEPTH_TEST);
 	opengl_context->functions()->glEnable(GL_CULL_FACE);
 	opengl_context->functions()->glCullFace(GL_BACK);
 	opengl_context->functions()->glFrontFace(GL_CCW);
     model->setupBuffers(model_shader_program);
+
+    morph_coef_uniform_desc = model_shader_program->uniformLocation("morph_coef");
+    r_uniform_desc = model_shader_program->uniformLocation("r");
+    sphere_pos_uniform_desc = model_shader_program->uniformLocation("sphere_pos");
+    direct.bind_uniforms(model_shader_program);
+    spot.bind_uniforms(model_shader_program);
 
     opengl_context->functions()->glClear(GL_COLOR_BUFFER_BIT |
                                          GL_DEPTH_BUFFER_BIT);
@@ -64,6 +255,17 @@ void Window::onRender() {
     const auto guard = captureMetrics();
 
     opengl_context->functions()->glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    model_shader_program->bind();
+    // Morphing
+    model_shader_program->setUniformValue(morph_coef_uniform_desc, morph_coef);
+    model_shader_program->setUniformValue(r_uniform_desc, r);
+    model_shader_program->setUniformValue(sphere_pos_uniform_desc, QVector3D(morphing_center_offset_x, morphing_center_offset_y, morphing_center_offset_z));
+
+    // Light
+    direct.update(model_shader_program);
+    spot.update(model_shader_program);
+    model_shader_program->release();
     
     QMatrix4x4 vp = projection * camera.getViewMatrix();
     model->render(vp, opengl_context, camera.getPosition());
@@ -96,6 +298,13 @@ void Window::processInput() {
 
     delta_time = qMin(delta_time, 0.1f);
     camera.processKeyboardInput(keys_pressed, delta_time);
+    if (keys_pressed.contains(Qt::Key_1)) {
+        direct.direction = camera.getFront();
+    }
+    if (keys_pressed.contains(Qt::Key_2)) {
+        spot.direction = camera.getFront();
+        spot.position = camera.getPosition();
+    }
 }
 
 void Window::mousePressEvent(QMouseEvent *event) {

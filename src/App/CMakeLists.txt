@@ -11,10 +11,8 @@ set(SRCS
 
     Shaders/model.fs
     Shaders/model.vs
-    Shaders/skybox.fs
-    Shaders/skybox.vs
 
-    Models/sponza.glb
+    Models/banana.glb
 )
 
 find_package(Qt5 COMPONENTS Widgets REQUIRED)

@@ -1,6 +1,6 @@
 <RCC>
     <qresource prefix="/">
-        <file>Models/sponza.glb</file>
+        <file>Models/banana.glb</file>
     </qresource>
     <qresource prefix="/">
         <file>Textures/sky-cube/nx.png</file>
@@ -11,8 +11,6 @@
         <file>Textures/sky-cube/pz.png</file>
     </qresource>
     <qresource prefix="/">
-        <file>Shaders/skybox.fs</file>
-        <file>Shaders/skybox.vs</file>
         <file>Shaders/model.fs</file>
         <file>Shaders/model.vs</file>
     </qresource>

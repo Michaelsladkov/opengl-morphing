@@ -8,7 +8,7 @@ class Camera {
     float yaw;
     float pitch;
     float mouse_sensitivity = 0.5;
-    float move_speed = 0.5;
+    float move_speed = 10;
     QVector3D front{0.0f, 0.0f, -1.0f};
     QVector3D up{0.0f, 1.0f, 0.0f};
     QVector3D right{1.0f, 0.0f, 0.0f};
@@ -36,6 +36,7 @@ class Camera {
     void setPitch(float pitch);
     float getYaw() const { return yaw; }
     float getPitch() const { return pitch; }
+    const QVector3D& getFront() const { return front; }
 
     void setMouseSensitivity(float sensitivity) {
         mouse_sensitivity = sensitivity;
