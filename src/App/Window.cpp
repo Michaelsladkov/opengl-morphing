@@ -126,6 +126,7 @@ Window::Window() noexcept {
     QObject::connect(direct_light_intensity_box.slider, &QSlider::valueChanged, [this](int new_val) {
         this->direct.intensity = static_cast<float>(new_val) / 255;
     });
+    direct_light_intensity_box.slider->setValue(100);
     direct_light_settings_box_layout->addWidget(direct_light_intensity_box.widget);
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -171,16 +172,18 @@ Window::Window() noexcept {
     QObject::connect(spot_light_intensity_box.slider, &QSlider::valueChanged, [this](int new_val) {
         this->spot.intensity = static_cast<float>(new_val) / 255;
     });
+    spot_light_intensity_box.slider->setValue(100);
     spot_light_settings_box_layout->addWidget(spot_light_intensity_box.widget);
     auto spot_light_cutoff_box = createSliderBox(0, 255, "cutoff");
     QObject::connect(spot_light_cutoff_box.slider, &QSlider::valueChanged, [this](int new_val) {
-        float k = 1;
-        float outer_coef = 0.8;
-        this->spot.cut_off = static_cast<float>(new_val) * k / 255;
-        this->spot.outer_cut_off = this->spot.cut_off * outer_coef;
+        this->spot.cut_off = static_cast<float>(new_val) / 255;
     });
     spot_light_settings_box_layout->addWidget(spot_light_cutoff_box.widget);
-
+    auto spot_light_outer_cutoff_box = createSliderBox(0, 255, "outer cutoff");
+    QObject::connect(spot_light_outer_cutoff_box.slider, &QSlider::valueChanged, [this](int new_val) {
+        this->spot.outer_cut_off = static_cast<float>(new_val) / 255;
+    });
+    spot_light_settings_box_layout->addWidget(spot_light_outer_cutoff_box.widget);
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -231,9 +234,10 @@ void Window::onInit() {
     model =
         std::make_unique<Model>(":/Models/banana.glb", model_shader_program);
     model->setScale(QVector3D(0.1f, 0.1f, 0.1f));
-	model->setPosition(QVector3D(0.0f, 0.0f, -0.5f));
+	model->setPosition(QVector3D(0.0f, 0.0f, 0.0f));
 
-    camera.moveBackward(0.4);
+    camera.moveBackward(20);
+    direct.direction = camera.getFront();
 
     opengl_context->functions()->glEnable(GL_DEPTH_TEST);
 	opengl_context->functions()->glEnable(GL_CULL_FACE);
